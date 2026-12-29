@@ -469,6 +469,19 @@ def test_mkdir(client: Client):
     assert client.get_file_info("/testdir/nested/dir").isdir
 
 
+def test_mkdir_existing_directory(client: Client, minidfs: str):
+    client.mkdirs("/testdir/empty", create_parent=True)
+
+    for target in ["/testdir/empty", f"{minidfs}/testdir"]:
+        with pytest.raises(FileExistsError, match=re.escape(target)):
+            cli_main(["mkdir", target])
+        cli_main(["mkdir", "-p", target])
+
+    with pytest.raises(FileExistsError, match="/testdir"):
+        cli_main(["mkdir", "/new", "/testdir"])
+    assert client.get_file_info("/new").isdir
+
+
 def test_mv(client: Client):
     client.create("/testfile").close()
     client.mkdirs("/testdir")

@@ -574,7 +574,14 @@ def mkdir(args: Namespace):
     create_parent = args.parent
 
     for url in args.path:
-        client, path, _ = _client_for_path(url)
+        client, path, prefix = _client_for_path(url)
+        if not create_parent:
+            # HDFS mkdirs succeeds for an existing directory even without -p.
+            try:
+                if client.get_file_info(path).isdir:
+                    raise FileExistsError(f"{prefix}{path} already exists")
+            except FileNotFoundError:
+                pass
         client.mkdirs(path, create_parent=create_parent)
 
 
@@ -1227,7 +1234,7 @@ def main(in_args: Sequence[str] | None = None):
         "-p",
         "--parent",
         action="store_true",
-        help="Create any missing parent directories",
+        help="Create missing parent directories and allow existing directories",
     )
     mkdir_parser.set_defaults(func=mkdir)
 
